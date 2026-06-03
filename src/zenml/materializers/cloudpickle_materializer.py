@@ -18,6 +18,10 @@ from typing import Any, ClassVar, Tuple, Type
 
 import cloudpickle
 
+from zenml.constants import (
+    ENV_ZENML_ALLOW_PICKLE_LOADING,
+    handle_bool_env_var,
+)
 from zenml.enums import ArtifactType
 from zenml.environment import Environment
 from zenml.logger import get_logger
@@ -67,6 +71,23 @@ class CloudpickleMaterializer(BaseMaterializer):
                 f"'{current_python_version}'. This might cause unexpected "
                 "behavior since pickle is not reproducible across Python "
                 "versions. Attempting to load anyway..."
+            )
+
+        if not handle_bool_env_var(
+            ENV_ZENML_ALLOW_PICKLE_LOADING, default=False
+        ):
+            raise RuntimeError(
+                f"Refusing to load artifact at '{self.uri}' with the default "
+                f"pickle-based materializer. This materializer is the "
+                f"universal fallback and deserializes the stored artifact with "
+                f"`cloudpickle`, which can execute arbitrary code from the "
+                f"artifact store and must therefore only be used with artifacts "
+                f"from a fully trusted source. If you trust the source of this "
+                f"artifact and the artifact store it is read from, set "
+                f"`{ENV_ZENML_ALLOW_PICKLE_LOADING}=true` to allow it. "
+                f"Otherwise, implement a dedicated materializer for type "
+                f"`{data_type}` according to the instructions at "
+                "https://docs.zenml.io/concepts/artifacts/materializers"
             )
 
         # load data
